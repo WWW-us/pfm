@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard — Personal Finance Manager</title>
+  <link rel="stylesheet" href="Style.css" />
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <!-- SheetJS Community Edition -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- jsPDF & AutoTable -->
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+</head>
+<body class="app-body">
+  <!-- Sidebar Navigation -->
+  <aside id="sidebar" class="sidebar">
+    <div class="sidebar-header">
+      <div class="brand-wrap">
+        <span class="brand-badge">PFM</span>
+        <span class="brand-title">Finance Pro</span>
+      </div>
+      <button type="button" id="collapseSidebarBtn" class="btn-icon" title="Collapse Menu">☰</button>
+    </div>
+
+    <nav class="sidebar-nav" id="sidebarNav">
+      <button class="nav-item active" data-view="dashboard">📊 <span>Dashboard</span></button>
+      <button class="nav-item" data-view="transactions">🧾 <span>Transactions</span></button>
+      <button class="nav-item" data-view="income">💰 <span>Income</span></button>
+      <button class="nav-item" data-view="expenses">💸 <span>Expenses</span></button>
+      <button class="nav-item" data-view="accounts">🏦 <span>Accounts</span></button>
+      <button class="nav-item" data-view="budgets">🎯 <span>Budgets</span></button>
+      <button class="nav-item" data-view="savings">🐖 <span>Savings &amp; Goals</span></button>
+      <button class="nav-item" data-view="analytics">📈 <span>Analytics</span></button>
+      <button class="nav-item" data-view="reports">📑 <span>Reports &amp; Export</span></button>
+      <button class="nav-item" data-view="notifications">🔔 <span>Notifications</span> <em id="navUnreadBadge" class="badge hidden">0</em></button>
+      <button class="nav-item" data-view="settings">⚙️ <span>Settings</span></button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div id="syncStatusBox" class="sync-status online">
+        <span class="dot"></span>
+        <span id="syncStatusText">Cloud Synced</span>
+      </div>
+      <button type="button" id="logoutBtn" class="btn btn-danger btn-sm btn-block">🚪 Logout</button>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <div class="main-wrapper">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button type="button" id="mobileMenuBtn" class="btn-icon mobile-only">☰</button>
+        <div>
+          <h1 id="pageTitle">Financial Dashboard</h1>
+          <small id="karachiClock" class="muted-text">Asia/Karachi</small>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-success btn-sm" id="quickAddIncomeBtn">+ Quick Income</button>
+        <button type="button" class="btn btn-danger btn-sm" id="quickAddExpenseBtn">- Quick Expense</button>
+        <button type="button" class="btn btn-outline btn-sm" id="quickTransferBtn">⇄ Transfer</button>
+        <button type="button" class="btn-icon" id="themeToggleBtn" title="Switch Dark/Light Mode">🌓</button>
+        <button type="button" class="btn-icon" id="topbarNotifBtn" title="Notifications">
+          🔔 <span id="topbarUnreadDot" class="notif-dot hidden"></span>
+        </button>
+      </div>
+    </header>
+
+    <!-- VIEW 1: DASHBOARD -->
+    <section id="view-dashboard" class="view-section active">
+      <!-- 11 Financial Overview Cards -->
+      <div class="kpi-grid">
+        <div class="kpi-card highlight">
+          <span class="kpi-label">Current Total Balance</span>
+          <strong class="kpi-value" id="kpiTotalBalance">PKR 0</strong>
+          <small class="kpi-sub">Across all active accounts</small>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Today's Income</span>
+          <strong class="kpi-value text-success" id="kpiTodayIncome">PKR 0</strong>
+          <small class="kpi-sub">Asia/Karachi today</small>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Today's Expenses</span>
+          <strong class="kpi-value text-danger" id="kpiTodayExpense">PKR 0</strong>
+          <small class="kpi-sub">Asia/Karachi today</small>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Today's Net Savings</span>
+          <strong class="kpi-value" id="kpiTodayNet">PKR 0</strong>
+          <small class="kpi-sub">Income − Expenses</small>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">This Week's Income</span>
+          <strong class="kpi-value text-success" id="kpiWeekIncome">PKR 0</strong>
+          <small class="kpi-sub">Week starts Monday</small>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">This Week's Expenses</span>
+          <strong class="kpi-value text-danger" id="kpiWeekExpense">PKR 0</strong>
+          <small class="kpi-sub">Week starts Monday</small>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">This Month's Income</span>
+          <strong class="kpi-value text-success" id="kpiMonthIncome">PKR 0</strong>
+          <small class="kpi-sub">Current calendar month</small>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">This Month's Expenses</span>
+          <strong class="kpi-value text-danger" id="kpiMonthExpense">PKR 0</strong>
+          <small class="kpi-sub">Current calendar month</small>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Total Savings</span>
+          <strong class="kpi-value text-info" id="kpiTotalSavings">PKR 0</strong>
+          <small class="kpi-sub" id="kpiSavingsSplit">Unallocated: 0 | Goals: 0</small>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Active Goals</span>
+          <strong class="kpi-value" id="kpiActiveGoals">0</strong>
+          <small class="kpi-sub" id="kpiCompletedGoalsSub">0 completed</small>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Remaining Monthly Budget</span>
+          <strong class="kpi-value" id="kpiRemainingBudget">PKR 0</strong>
+          <small class="kpi-sub" id="kpiBudgetUtilSub">0% utilized</small>
+        </div>
+      </div>
+
+      <!-- 6 Interactive Charts -->
+      <div class="charts-grid">
+        <div class="card chart-card">
+          <h3>Income vs Expenses (Last 6 Months)</h3>
+          <div class="chart-wrap"><canvas id="chartIncomeVsExpense"></canvas></div>
+        </div>
+        <div class="card chart-card">
+          <h3>Monthly Financial Overview</h3>
+          <div class="chart-wrap"><canvas id="chartMonthlyOverview"></canvas></div>
+        </div>
+        <div class="card chart-card">
+          <h3>Daily Spending Trend (Last 14 Days)</h3>
+          <div class="chart-wrap"><canvas id="chartDailySpending"></canvas></div>
+        </div>
+        <div class="card chart-card">
+          <h3>Category-Wise Expense Distribution</h3>
+          <div class="chart-wrap"><canvas id="chartCategoryDist"></canvas></div>
+        </div>
+        <div class="card chart-card">
+          <h3>Savings Growth</h3>
+          <div class="chart-wrap"><canvas id="chartSavingsGrowth"></canvas></div>
+        </div>
+        <div class="card chart-card">
+          <h3>Budget Utilization</h3>
+          <div class="chart-wrap"><canvas id="chartBudgetUtil"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Bottom Dashboard Widgets -->
+      <div class="widgets-grid">
+        <div class="card">
+          <div class="card-header">
+            <h3>Recent Transactions</h3>
+            <button class="link-btn" data-jump="transactions">View All →</button>
+          </div>
+          <div id="dashRecentTxList" class="stack-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>Active Financial Goals</h3>
+            <button class="link-btn" data-jump="savings">Manage →</button>
+          </div>
+          <div id="dashGoalsList" class="stack-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>Budget Progress</h3>
+            <button class="link-btn" data-jump="budgets">Manage →</button>
+          </div>
+          <div id="dashBudgetList" class="stack-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>Top Spending &amp; Upcoming Bills</h3>
+            <button class="link-btn" data-jump="expenses">Details →</button>
+          </div>
+          <div id="dashTopSpendAndBills" class="stack-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: ALL TRANSACTIONS -->
+    <section id="view-transactions" class="view-section">
+      <div class="card">
+        <div class="toolbar">
+          <input type="text" id="txGlobalSearch" placeholder="Search title, amount, category, account, method..." />
+          <select id="txTypeFilter">
+            <option value="all">All Types</option>
+            <option value="income">Income Only</option>
+            <option value="expense">Expense Only</option>
+          </select>
+          <select id="txAccountFilter"><option value="all">All Accounts</option></select>
+          <select id="txCategoryFilter"><option value="all">All Categories</option></select>
+          <select id="txSortBy">
+            <option value="date_desc">Date (Newest First)</option>
+            <option value="date_asc">Date (Oldest First)</option>
+            <option value="amount_desc">Amount (Highest First)</option>
+            <option value="amount_asc">Amount (Lowest First)</option>
+          </select>
+          <label class="checkbox-label">
+            <input type="checkbox" id="txShowDeleted" />
+            <span>Show Deleted (Trash)</span>
+          </label>
+        </div>
+
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Date &amp; Time</th>
+                <th>Type</th>
+                <th>Title</th>
+                <th>Category</th>
+                <th>Account / Method</th>
+                <th>Amount</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="allTransactionsBody"></tbody>
+          </table>
+        </div>
+        <div class="pagination-bar" id="txPagination"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: INCOME MANAGEMENT -->
+    <section id="view-income" class="view-section">
+      <div class="split-layout">
+        <div class="card">
+          <h3 id="incomeFormTitle">Record New Income</h3>
+          <form id="incomeForm" class="grid-form">
+            <input type="hidden" id="incomeEditId" />
+            <div class="form-group">
+              <label>Income Title *</label>
+              <input type="text" id="incTitle" required placeholder="e.g., Monthly Salary, Freelance" />
+            </div>
+            <div class="form-group">
+              <label>Amount *</label>
+              <input type="number" id="incAmount" step="0.01" min="0.01" required placeholder="0.00" />
+            </div>
+            <div class="form-group">
+              <label>Category *</label>
+              <select id="incCategory" required>
+                <option value="Salary">Salary</option>
+                <option value="Freelance">Freelance</option>
+                <option value="Business">Business</option>
+                <option value="Investments">Investments</option>
+                <option value="Scholarship">Scholarship</option>
+                <option value="Gift">Gift</option>
+                <option value="Other Income">Other Income</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Income Source</label>
+              <input type="text" id="incSource" placeholder="Company / Client / Payer" />
+            </div>
+            <div class="form-group">
+              <label>Date (YYYY-MM-DD) *</label>
+              <input type="date" id="incDate" required />
+            </div>
+            <div class="form-group">
+              <label>Time *</label>
+              <input type="time" id="incTime" required />
+            </div>
+            <div class="form-group">
+              <label>Account *</label>
+              <select id="incAccount" required></select>
+            </div>
+            <div class="form-group">
+              <label>Payment Method *</label>
+              <select id="incMethod" required>
+                <option value="Bank Transfer">Bank Transfer</option>
+                <option value="Cash">Cash</option>
+                <option value="Easypaisa">Easypaisa</option>
+                <option value="JazzCash">JazzCash</option>
+                <option value="Card">Card</option>
+                <option value="Online Wallet">Online Wallet</option>
+              </select>
+            </div>
+            <div class="form-group full-span">
+              <label>Description</label>
+              <input type="text" id="incDesc" placeholder="Short description" />
+            </div>
+            <div class="form-group">
+              <label>Tags (comma separated)</label>
+              <input type="text" id="incTags" placeholder="salary, bonus, clientA" />
+            </div>
+            <div class="form-group">
+              <label>Notes</label>
+              <input type="text" id="incNotes" placeholder="Additional notes" />
+            </div>
+            <div class="form-group full-span">
+              <label class="checkbox-label">
+                <input type="checkbox" id="incIsRecurring" />
+                <span>Save as Recurring Income Template</span>
+              </label>
+            </div>
+            <div class="btn-row full-span">
+              <button type="submit" class="btn btn-success">Save Income</button>
+              <button type="button" id="incResetBtn" class="btn btn-outline">Reset</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="stack-col">
+          <div class="card">
+            <h3>Income Statistics &amp; Recurring Templates</h3>
+            <div id="incomeStatsSummary" class="mini-stats"></div>
+            <h4 class="mt-1">Recurring Income Templates</h4>
+            <div id="recurringIncomeList" class="stack-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Income History</h3>
+              <input type="text" id="incSearchInput" placeholder="Search income..." class="compact-input" />
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Title</th>
+                    <th>Category</th>
+                    <th>Account</th>
+                    <th>Amount</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="incomeTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: EXPENSE MANAGEMENT -->
+    <section id="view-expenses" class="view-section">
+      <div class="split-layout">
+        <div class="card">
+          <h3 id="expenseFormTitle">Record New Expense</h3>
+          <form id="expenseForm" class="grid-form">
+            <input type="hidden" id="expenseEditId" />
+            <div class="form-group">
+              <label>Expense Title *</label>
+              <input type="text" id="expTitle" required placeholder="e.g., Groceries, University Fee" />
+            </div>
+            <div class="form-group">
+              <label>Amount *</label>
+              <input type="number" id="expAmount" step="0.01" min="0.01" required placeholder="0.00" />
+            </div>
+            <div class="form-group">
+              <label>Category *</label>
+              <select id="expCategory" required></select>
+            </div>
+            <div class="form-group">
+              <label>Subcategory</label>
+              <input type="text" id="expSubcategory" placeholder="e.g., Lunch, Fuel, Books" />
+            </div>
+            <div class="form-group">
+              <label>Date *</label>
+              <input type="date" id="expDate" required />
+            </div>
+            <div class="form-group">
+              <label>Time *</label>
+              <input type="time" id="expTime" required />
+            </div>
+            <div class="form-group">
+              <label>Account *</label>
+              <select id="expAccount" required></select>
+            </div>
+            <div class="form-group">
+              <label>Payment Method *</label>
+              <select id="expMethod" required>
+                <option value="Cash">Cash</option>
+                <option value="Bank Transfer">Bank Transfer</option>
+                <option value="Easypaisa">Easypaisa</option>
+                <option value="JazzCash">JazzCash</option>
+                <option value="Debit/Credit Card">Debit/Credit Card</option>
+                <option value="Digital Wallet">Digital Wallet</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Merchant / Recipient</label>
+              <input type="text" id="expMerchant" placeholder="Store or recipient name" />
+            </div>
+            <div class="form-group">
+              <label>Classification *</label>
+              <select id="expEssential">
+                <option value="essential">Essential</option>
+                <option value="non-essential">Non-Essential</option>
+              </select>
+            </div>
+            <div class="form-group full-span">
+              <label>Description</label>
+              <input type="text" id="expDesc" placeholder="Expense details" />
+            </div>
+            <div class="form-group">
+              <label>Tags</label>
+              <input type="text" id="expTags" placeholder="food, urgent, hostel" />
+            </div>
+            <div class="form-group">
+              <label>Notes</label>
+              <input type="text" id="expNotes" placeholder="Extra notes" />
+            </div>
+            <div class="form-group full-span">
+              <label class="checkbox-label">
+                <input type="checkbox" id="expIsRecurring" />
+                <span>Save as Recurring Expense / Bill Template</span>
+              </label>
+            </div>
+            <div class="btn-row full-span">
+              <button type="submit" class="btn btn-danger">Save Expense</button>
+              <button type="button" id="expResetBtn" class="btn btn-outline">Reset</button>
+            </div>
+          </form>
+
+          <hr class="divider" />
+          <h4>Manage Custom Expense Categories</h4>
+          <div class="inline-form">
+            <input type="text" id="newCategoryName" placeholder="New category name..." />
+            <button type="button" id="addCategoryBtn" class="btn btn-secondary btn-sm">Add Category</button>
+          </div>
+          <div id="customCategoriesList" class="chip-list mt-1"></div>
+        </div>
+
+        <div class="stack-col">
+          <div class="card">
+            <h3>Expense Analytics &amp; Recurring Bills</h3>
+            <div id="expenseStatsSummary" class="mini-stats"></div>
+            <h4 class="mt-1">Recurring Expense Templates</h4>
+            <div id="recurringExpenseList" class="stack-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Expense History</h3>
+              <input type="text" id="expSearchInput" placeholder="Search expenses..." class="compact-input" />
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Title</th>
+                    <th>Category</th>
+                    <th>Account</th>
+                    <th>Type</th>
+                    <th>Amount</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="expenseTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 5: ACCOUNTS & TRANSFERS -->
+    <section id="view-accounts" class="view-section">
+      <div class="split-layout">
+        <div class="stack-col">
+          <div class="card">
+            <h3 id="accountFormTitle">Add Financial Account</h3>
+            <form id="accountForm" class="grid-form">
+              <input type="hidden" id="accountEditId" />
+              <div class="form-group">
+                <label>Account Name *</label>
+                <input type="text" id="accName" required placeholder="e.g., HBL Current, Cash Wallet" />
+              </div>
+              <div class="form-group">
+                <label>Account Type *</label>
+                <select id="accType" required>
+                  <option value="Cash">Cash</option>
+                  <option value="Bank Account">Bank Account</option>
+                  <option value="Easypaisa">Easypaisa</option>
+                  <option value="JazzCash">JazzCash</option>
+                  <option value="Digital Wallet">Digital Wallet</option>
+                  <option value="Custom">Custom Account</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Opening Balance *</label>
+                <input type="number" id="accOpening" step="0.01" required value="0" />
+              </div>
+              <div class="form-group">
+                <label>Notes</label>
+                <input type="text" id="accNotes" placeholder="Account number / branch / note" />
+              </div>
+              <div class="btn-row full-span">
+                <button type="submit" class="btn btn-primary">Save Account</button>
+                <button type="button" id="accResetBtn" class="btn btn-outline">Reset</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <h3>Internal Account Transfer</h3>
+            <p class="muted-text small-text">Transfers move funds between accounts without counting as income or expense.</p>
+            <form id="transferForm" class="grid-form">
+              <div class="form-group">
+                <label>From Account *</label>
+                <select id="trFromAccount" required></select>
+              </div>
+              <div class="form-group">
+                <label>To Account *</label>
+                <select id="trToAccount" required></select>
+              </div>
+              <div class="form-group">
+                <label>Amount *</label>
+                <input type="number" id="trAmount" step="0.01" min="0.01" required />
+              </div>
+              <div class="form-group">
+                <label>Date *</label>
+                <input type="date" id="trDate" required />
+              </div>
+              <div class="form-group full-span">
+                <label>Note</label>
+                <input type="text" id="trNote" placeholder="e.g., ATM withdrawal, JazzCash top-up" />
+              </div>
+              <div class="btn-row full-span">
+                <button type="submit" class="btn btn-secondary">Execute Transfer</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <div class="stack-col">
+          <div class="card">
+            <h3>Your Accounts</h3>
+            <div id="accountsCardsGrid" class="accounts-grid"></div>
+          </div>
+
+          <div class="card">
+            <h3>Internal Transfer History</h3>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>From</th>
+                    <th>To</th>
+                    <th>Amount</th>
+                    <th>Note</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="transfersTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 6: BUDGET MANAGEMENT -->
+    <section id="view-budgets" class="view-section">
+      <div class="split-layout">
+        <div class="card">
+          <h3 id="budgetFormTitle">Create / Edit Budget</h3>
+          <form id="budgetForm" class="grid-form">
+            <input type="hidden" id="budgetEditId" />
+            <div class="form-group">
+              <label>Budget Name *</label>
+              <input type="text" id="budName" required placeholder="e.g., Monthly Food Budget" />
+            </div>
+            <div class="form-group">
+              <label>Budget Amount *</label>
+              <input type="number" id="budAmount" step="0.01" min="1" required />
+            </div>
+            <div class="form-group">
+              <label>Period Type *</label>
+              <select id="budPeriod" required>
+                <option value="monthly">Monthly</option>
+                <option value="weekly">Weekly</option>
+                <option value="daily">Daily</option>
+                <option value="yearly">Yearly</option>
+                <option value="custom">Custom Range</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Target Category *</label>
+              <select id="budCategory" required></select>
+            </div>
+            <div class="form-group">
+              <label>Start Date *</label>
+              <input type="date" id="budStartDate" required />
+            </div>
+            <div class="form-group">
+              <label>End Date *</label>
+              <input type="date" id="budEndDate" required />
+            </div>
+            <div class="form-group full-span">
+              <label>Description</label>
+              <input type="text" id="budDesc" placeholder="Spending limit notes" />
+            </div>
+            <div class="btn-row full-span">
+              <button type="submit" class="btn btn-primary">Save Budget</button>
+              <button type="button" id="budResetBtn" class="btn btn-outline">Reset</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <h3>Active &amp; Paused Budgets</h3>
+          <div id="budgetsListContainer" class="stack-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 7: SAVINGS & FINANCIAL GOALS -->
+    <section id="view-savings" class="view-section">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-label">Today's Net Savings</span>
+          <strong class="kpi-value" id="savDaily">PKR 0</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">This Week's Net Savings</span>
+          <strong class="kpi-value" id="savWeekly">PKR 0</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">This Month's Net Savings</span>
+          <strong class="kpi-value" id="savMonthly">PKR 0</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">This Year's Net Savings</span>
+          <strong class="kpi-value" id="savYearly">PKR 0</strong>
+        </div>
+        <div class="kpi-card highlight">
+          <span class="kpi-label">Allocated to Goals</span>
+          <strong class="kpi-value text-info" id="savGoalAllocated">PKR 0</strong>
+          <small class="kpi-sub" id="savUnallocatedSub">Unallocated Balance: PKR 0</small>
+        </div>
+      </div>
+
+      <div class="split-layout mt-1">
+        <div class="card">
+          <h3 id="goalFormTitle">Create Financial Goal</h3>
+          <form id="goalForm" class="grid-form">
+            <input type="hidden" id="goalEditId" />
+            <div class="form-group">
+              <label>Goal Name *</label>
+              <input type="text" id="goalName" required placeholder="e.g., Emergency Fund, New Laptop" />
+            </div>
+            <div class="form-group">
+              <label>Target Amount *</label>
+              <input type="number" id="goalTarget" step="0.01" min="1" required />
+            </div>
+            <div class="form-group">
+              <label>Initial Saved Amount</label>
+              <input type="number" id="goalInitial" step="0.01" min="0" value="0" />
+            </div>
+            <div class="form-group">
+              <label>Priority *</label>
+              <select id="goalPriority">
+                <option value="High">High</option>
+                <option value="Medium" selected>Medium</option>
+                <option value="Low">Low</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Starting Date *</label>
+              <input type="date" id="goalStartDate" required />
+            </div>
+            <div class="form-group">
+              <label>Target Date *</label>
+              <input type="date" id="goalTargetDate" required />
+            </div>
+            <div class="form-group full-span">
+              <label>Description</label>
+              <input type="text" id="goalDesc" placeholder="Purpose of this goal" />
+            </div>
+            <div class="btn-row full-span">
+              <button type="submit" class="btn btn-primary">Save Goal</button>
+              <button type="button" id="goalResetBtn" class="btn btn-outline">Reset</button>
+            </div>
+          </form>
+
+          <hr class="divider" />
+          <h4>Email Notification Delivery Logs (Cloudflare Worker)</h4>
+          <p class="muted-text small-text">
+            Note: Under Firebase Spark &amp; Cloudflare free plans, goal completion emails trigger automatically while the app is open and send to your verified Cloudflare destination email.
+          </p>
+          <div id="emailLogsList" class="stack-list mt-1"></div>
+        </div>
+
+        <div class="card">
+          <h3>Your Financial Goals</h3>
+          <div id="goalsCardsContainer" class="stack-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 8: ANALYTICS -->
+    <section id="view-analytics" class="view-section">
+      <div class="card mb-1">
+        <div class="toolbar">
+          <label>Analytics Date Range:</label>
+          <input type="text" id="anaFromDate" placeholder="DD/MM/YYYY" maxlength="10" />
+          <span>to</span>
+          <input type="text" id="anaToDate" placeholder="DD/MM/YYYY" maxlength="10" />
+          <button type="button" id="applyAnalyticsFilterBtn" class="btn btn-primary btn-sm">Apply Range</button>
+          <button type="button" id="resetAnalyticsFilterBtn" class="btn btn-outline btn-sm">Reset (This Year)</button>
+        </div>
+        <div id="analyticsSummaryCards" class="mini-stats mt-1"></div>
+      </div>
+
+      <div class="charts-grid">
+        <div class="card chart-card">
+          <h3>Income &amp; Expense Trend</h3>
+          <div class="chart-wrap"><canvas id="anaTrendChart"></canvas></div>
+        </div>
+        <div class="card chart-card">
+          <h3>Category Expense Breakdown</h3>
+          <div class="chart-wrap"><canvas id="anaCategoryChart"></canvas></div>
+        </div>
+        <div class="card chart-card">
+          <h3>Savings Rate &amp; Net Cashflow</h3>
+          <div class="chart-wrap"><canvas id="anaSavingsRateChart"></canvas></div>
+        </div>
+        <div class="card chart-card">
+          <h3>Account Balance Distribution</h3>
+          <div class="chart-wrap"><canvas id="anaAccountChart"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 9: ADVANCED DATE FILTERING & REPORTS -->
+    <section id="view-reports" class="view-section">
+      <div class="card mb-1">
+        <h3>Advanced Date Filtering &amp; Financial Reports (Asia/Karachi)</h3>
+        <div class="preset-pills" id="reportPresets">
+          <button class="chip-btn active" data-preset="today">Today</button>
+          <button class="chip-btn" data-preset="yesterday">Yesterday</button>
+          <button class="chip-btn" data-preset="last7">Last 7 Days</button>
+          <button class="chip-btn" data-preset="thisWeek">This Week (Mon-Sun)</button>
+          <button class="chip-btn" data-preset="lastWeek">Last Week</button>
+          <button class="chip-btn" data-preset="last30">Last 30 Days</button>
+          <button class="chip-btn" data-preset="thisMonth">This Month</button>
+          <button class="chip-btn" data-preset="lastMonth">Last Month</button>
+          <button class="chip-btn" data-preset="thisYear">This Year</button>
+          <button class="chip-btn" data-preset="lastYear">Last Year</button>
+          <button class="chip-btn" data-preset="allTime">All Time</button>
+        </div>
+
+        <div class="toolbar mt-1">
+          <div class="form-group compact-group">
+            <label>From (DD/MM/YYYY)</label>
+            <input type="text" id="repFromDDMMYYYY" placeholder="01/12/2026" maxlength="10" />
+          </div>
+          <div class="form-group compact-group">
+            <label>To (DD/MM/YYYY)</label>
+            <input type="text" id="repToDDMMYYYY" placeholder="31/12/2026" maxlength="10" />
+          </div>
+          <div class="form-group compact-group">
+            <label>Report Scope</label>
+            <select id="repTypeScope">
+              <option value="all">Full Financial Statement</option>
+              <option value="income">Income Only</option>
+              <option value="expense">Expenses Only</option>
+              <option value="budgets">Budgets Report</option>
+              <option value="goals">Goals &amp; Savings Report</option>
+              <option value="accounts">Account Statement</option>
+            </select>
+          </div>
+          <button type="button" id="runReportBtn" class="btn btn-primary">Generate Report</button>
+        </div>
+
+        <div class="btn-row mt-1">
+          <button type="button" id="exportCsvBtn" class="btn btn-outline btn-sm">📄 Export CSV</button>
+          <button type="button" id="exportXlsxBtn" class="btn btn-success btn-sm">📊 Export Excel (.XLSX)</button>
+          <button type="button" id="exportPdfBtn" class="btn btn-danger btn-sm">📕 Export PDF</button>
+          <button type="button" id="printReportBtn" class="btn btn-secondary btn-sm">🖨️ Print Report</button>
+        </div>
+      </div>
+
+      <div id="reportMetricsGrid" class="kpi-grid mb-1"></div>
+
+      <div class="split-layout mb-1">
+        <div class="card">
+          <h3>Category-Wise Breakdown</h3>
+          <div id="reportCategoryBreakdown" class="stack-list"></div>
+        </div>
+        <div class="card">
+          <h3>Account-Wise Totals &amp; Period Comparison</h3>
+          <div id="reportAccountBreakdown" class="stack-list"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 id="reportTableTitle">Report Transaction Details</h3>
+        <div class="table-responsive">
+          <table class="data-table" id="reportDataTable">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Type</th>
+                <th>Title</th>
+                <th>Category</th>
+                <th>Account</th>
+                <th>Method</th>
+                <th>Amount</th>
+              </tr>
+            </thead>
+            <tbody id="reportTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 10: NOTIFICATIONS CENTER -->
+    <section id="view-notifications" class="view-section">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3>Notifications &amp; Financial Summaries</h3>
+            <p class="muted-text small-text">Evaluated in real time while the app is active (Spark plan client-side engine).</p>
+          </div>
+          <div class="btn-row">
+            <button type="button" id="generateSummaryNotifBtn" class="btn btn-secondary btn-sm">Generate Period Summary</button>
+            <button type="button" id="markAllReadBtn" class="btn btn-outline btn-sm">Mark All Read</button>
+          </div>
+        </div>
+        <div id="notificationsList" class="stack-list mt-1"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 11: SETTINGS & CREDENTIALS -->
+    <section id="view-settings" class="view-section">
+      <div class="split-layout">
+        <div class="card">
+          <h3>Login Credentials &amp; Security</h3>
+          <p class="muted-text small-text">Update your login username (email) and password. Changes sync immediately to Cloud Firestore across all devices.</p>
+          <form id="credentialsForm" class="grid-form">
+            <div class="form-group full-span">
+              <label>Login Username / Email *</label>
+              <input type="email" id="setLoginEmail" required />
+            </div>
+            <div class="form-group">
+              <label>Current Password (Required to save) *</label>
+              <input type="password" id="setCurrentPass" required placeholder="Enter current password" />
+            </div>
+            <div class="form-group">
+              <label>New Password (Leave blank to keep current)</label>
+              <input type="password" id="setNewPass" placeholder="Enter new password" />
+            </div>
+            <div class="btn-row full-span">
+              <button type="submit" class="btn btn-primary">Update Credentials</button>
+            </div>
+          </form>
+
+          <hr class="divider" />
+          <h3>Profile &amp; Currency Preferences</h3>
+          <form id="preferencesForm" class="grid-form">
+            <div class="form-group">
+              <label>Display Name</label>
+              <input type="text" id="setDisplayName" placeholder="Tauseef Ajmal Laghari" />
+            </div>
+            <div class="form-group">
+              <label>Default Currency Code</label>
+              <select id="setCurrency">
+                <option value="PKR">PKR (Pakistani Rupee)</option>
+                <option value="USD">USD (US Dollar)</option>
+                <option value="EUR">EUR (Euro)</option>
+                <option value="GBP">GBP (British Pound)</option>
+                <option value="AED">AED (UAE Dirham)</option>
+                <option value="SAR">SAR (Saudi Riyal)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Manual Exchange Rate (1 PKR = ? Selected)</label>
+              <input type="number" id="setExchangeRate" step="0.0001" min="0.0001" value="1" />
+            </div>
+            <div class="form-group">
+              <label>Timezone</label>
+              <input type="text" id="setTimezone" value="Asia/Karachi" readonly />
+            </div>
+            <div class="btn-row full-span">
+              <button type="submit" class="btn btn-success">Save Preferences</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <h3>Cloudflare Worker Email &amp; Data Management</h3>
+          <form id="workerSettingsForm" class="grid-form">
+            <div class="form-group full-span">
+              <label>Cloudflare Worker Email Endpoint URL</label>
+              <input type="url" id="setWorkerUrl" placeholder="https://pfm-goal-mailer.your-subdomain.workers.dev" />
+            </div>
+            <div class="form-group full-span">
+              <label>Worker Shared Secret / Auth Key</label>
+              <input type="password" id="setWorkerSecret" placeholder="Optional custom header secret" />
+            </div>
+            <div class="form-group full-span">
+              <label class="checkbox-label">
+                <input type="checkbox" id="setEnableGoalEmails" checked />
+                <span>Send automatic email when a financial goal reaches 100%</span>
+              </label>
+            </div>
+            <div class="btn-row full-span">
+              <button type="submit" class="btn btn-primary">Save Email Settings</button>
+            </div>
+          </form>
+
+          <hr class="divider" />
+          <h4>Backup &amp; Restore</h4>
+          <p class="muted-text small-text">Export a complete JSON snapshot of your Firestore data or reset local cache.</p>
+          <div class="btn-row">
+            <button type="button" id="exportJsonBackupBtn" class="btn btn-outline btn-sm">Download JSON Backup</button>
+            <button type="button" id="clearLocalCacheBtn" class="btn btn-danger btn-sm">Clear Browser Auto-Fill</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Quick Modal (for Goal Contributions / Withdrawals / Transaction Details) -->
+  <div id="appModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modalTitle">Modal Title</h3>
+        <button type="button" id="closeModalBtn" class="btn-icon">✕</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script type="module" src="App.js"></script>
+</body>
+</html>
