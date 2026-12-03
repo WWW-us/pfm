@@ -357,7 +357,7 @@ function initDashboardPage() {
 
   // Protect route
   if (localStorage.getItem('pfm_session_active') !== 'true') {
-    window.location.replace('Login.html');
+    window.location.replace('login.html');
     return;
   }
 
@@ -762,7 +762,7 @@ function bindNavigationAndUI() {
   // Logout
   document.getElementById('logoutBtn')?.addEventListener('click', () => {
     localStorage.removeItem('pfm_session_active');
-    window.location.replace('Login.html');
+    window.location.replace('login.html');
   });
 
   // Modal close
