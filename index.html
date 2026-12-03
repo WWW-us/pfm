@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Personal Finance Manager — Entry</title>
+  <link rel="stylesheet" href="Style.css" />
+</head>
+<body class="entry-body">
+  <main class="entry-card">
+    <div class="brand-badge">PFM PRO</div>
+    <h1>Personal Finance Manager</h1>
+    <p class="muted-text">Real-time multi-device wealth, budget, savings &amp; expense tracking.</p>
+    <div class="loader-ring" aria-label="Loading"></div>
+    <p id="entryStatus" class="status-pill">Checking active session...</p>
+    <div class="entry-actions">
+      <a href="Login.html" class="btn btn-primary">Go to Login</a>
+      <a href="Dashboard.html" class="btn btn-outline">Open Dashboard</a>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const sessionActive = localStorage.getItem('pfm_session_active') === 'true';
+      const statusEl = document.getElementById('entryStatus');
+      setTimeout(() => {
+        if (sessionActive) {
+          statusEl.textContent = 'Session verified. Redirecting to Dashboard...';
+          window.location.replace('Dashboard.html');
+        } else {
+          statusEl.textContent = 'Authentication required. Redirecting to Login...';
+          window.location.replace('login.html');
+        }
+      }, 450);
+    })();
+  </script>
+</body>
+</html>
